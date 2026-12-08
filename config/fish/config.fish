@@ -15,8 +15,8 @@ if type "qtile" >> /dev/null 2>&1
 end
 
 # Set settings for https://github.com/franciscolourenco/done
-set -U __done_min_cmd_duration 10000
-set -U __done_notification_urgency_level low
+set -g __done_min_cmd_duration 10000
+set -g __done_notification_urgency_level low
 
 
 ## Environment setup
@@ -43,10 +43,9 @@ fnm env --use-on-cd | source
 
 
 ## Starship prompt
-if status --is-interactive
-   source ("/usr/bin/starship" init fish --print-full-init | psub)
+if status is-interactive; and type -q starship
+    starship init fish | source
 end
-
 
 ## Advanced command-not-found hook
 #source /usr/share/doc/find-the-command/ftc.fish
@@ -90,7 +89,11 @@ end
 
 # Fish command history
 function history
-    builtin history --show-time='%F %T '
+    if contains -- $argv[1] delete clear clear-session merge save
+        builtin history $argv
+    else
+        builtin history --show-time='%F %T ' $argv
+    end
 end
 
 function backup --argument filename
@@ -110,12 +113,21 @@ function copy
 end
 
 ## Useful aliases
-# Replace ls with exa
-alias ls='exa -al --color=always --group-directories-first --icons' # preferred listing
-alias la='exa -a --color=always --group-directories-first --icons'  # all files and dirs
-alias ll='exa -l --color=always --group-directories-first --icons'  # long format
-alias lt='exa -aT --color=always --group-directories-first --icons' # tree listing
-alias l.="exa -a | egrep '^\.'"                                     # show only dotfiles
+# Replace ls with eza
+alias ls='eza -al --color=always --group-directories-first --icons=auto' # preferred listing
+alias la='eza -a --color=always --group-directories-first --icons=auto'  # all files and dirs
+alias ll='eza -l --color=always --group-directories-first --icons=auto'  # long format
+alias lt='eza -aT --color=always --group-directories-first --icons=auto' # tree listing
+
+function l.
+    set -l files (command ls -A | string match -r '^\..*')
+    if set -q files[1]
+        eza -d --color=always --group-directories-first --icons=auto -- $files
+    else
+        echo "No dotfiles found"
+    end
+end
+
 alias ip="ip -color"
 
 # Replace some more things with better alternatives
@@ -123,12 +135,11 @@ alias cat='bat --style header --style snip --style changes --style header'
 [ ! -x /usr/bin/yay ] && [ -x /usr/bin/paru ] && alias yay='paru'
 
 # Common use
-alias grubup="sudo update-grub"
 alias fixpacman="sudo rm /var/lib/pacman/db.lck"
 alias tarnow='tar -acf '
 alias untar='tar -xvf '
 alias wget='wget -c '
-alias rmpkg="sudo pacman -Rdd"
+alias rmpkg="sudo pacman -Rns"
 alias psmem='ps auxf | sort -nr -k 4'
 alias psmem10='ps auxf | sort -nr -k 4 | head -10'
 alias upd='/usr/bin/garuda-update'
@@ -140,8 +151,8 @@ alias ......='cd ../../../../..'
 alias dir='dir --color=auto'
 alias vdir='vdir --color=auto'
 alias grep='grep --color=auto'
-alias fgrep='fgrep --color=auto'
-alias egrep='egrep --color=auto'
+alias fgrep='grep -F --color=auto'
+alias egrep='grep -E --color=auto'
 alias hw='hwinfo --short'                          # Hardware Info
 alias big="expac -H M '%m\t%n' | sort -h | nl"     # Sort installed packages according to size in MB
 alias gitpkg='pacman -Q | grep -i "\-git" | wc -l' # List amount of -git packages
@@ -210,7 +221,7 @@ alias hf="history | fzf"
 # open in nvim with fzf
 alias nn="nvim (fzf --preview 'bat --color=always --style=header,numbers --line-range=:500 {}')"
 
-alias conv="source ~/Workspace/pyffmpeg-wrapper/.venv/bin/activate.fish && uv run pyffmpeg_wrapper"
+alias conv="uv run --project ~/Workspace/pyffmpeg-wrapper pyffmpeg_wrapper"
 
 alias cs="du -h -d 1 | sort -hr"
 
